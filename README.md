@@ -87,11 +87,11 @@ cp /tmp/vantage.zh-cn.lmo /tmp/vantage-theme.zh-cn.lmo /usr/lib/lua/luci/i18n/
 装完刷新浏览器就是全中文。两种方式都写在可写的 overlay 上，重启后仍然有效；
 但 `sysupgrade` 会重建 rootfs，升级后需要重装一次。
 
-语言包由 workflow 的 “Build Vantage zh-cn language packs” 步骤生成：
-luci.mk 把它们定义成 `HIDDEN:=1` 的隐藏包，`make defconfig` 会丢掉
-`CONFIG_PACKAGE_...=m`（run #13 实测），所以用
-`make package/luci-theme-vantage/install` 显式构建；找不到 `.apk` 时回退到用
-host 的 `po2lmo` 直接从 `.po` 生成 `.lmo`。
+语言包由 workflow 生成：luci.mk 把它们定义成 `HIDDEN:=1` 的隐藏包，
+`make defconfig` 会丢掉 `CONFIG_PACKAGE_...=m`（run #13 实测），所以 workflow
+在 `make defconfig` 之后把 `luci-i18n-vantage-theme-zh-cn`、`luci-i18n-vantage-zh-cn`
+以模块（=m）补回 `.config`，主构建即产出 `.apk`（不装进镜像）；若仍找不到
+`.apk`，回退到用 host 的 `po2lmo` 直接从 `.po` 生成 `.lmo`。
 
 ### 默认配置
 - **管理地址：** http://192.168.1.1

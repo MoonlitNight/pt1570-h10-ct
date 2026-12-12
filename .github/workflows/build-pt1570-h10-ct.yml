@@ -196,10 +196,22 @@ jobs:
             printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> .config
           fi
           make defconfig
+          # luci.mk 把 Vantage 语言包定义成 HIDDEN:=1，`make defconfig` 会丢掉
+          # 它们的 CONFIG_PACKAGE_...=m；这里在 defconfig 之后把两个符号以模块
+          # （=m）补回 .config。=m 只编译出 .apk、不装进镜像，主构建即会产出它们。
+          for sym in \
+            CONFIG_PACKAGE_luci-i18n-vantage-theme-zh-cn \
+            CONFIG_PACKAGE_luci-i18n-vantage-zh-cn; do
+            grep -v "^${sym}=" .config > .config.tmp || true
+            mv .config.tmp .config
+            echo "${sym}=m" >> .config
+          done
           echo "=== target / device ==="
           grep -E '^CONFIG_TARGET_(rtl9617c|MULTI|PER_DEVICE|DEVICE_rtl9617c)' .config | head -20
           echo "=== key packages ==="
           grep -E '^CONFIG_PACKAGE_(luci|luci-app-firewall|wpad-mbedtls|kmod-rtw89-8852ce|kmod-rtw89-8192xbe)=' .config | head -20
+          echo "=== Vantage i18n (expect =m) ==="
+          grep -E '^CONFIG_PACKAGE_luci-i18n-vantage' .config || echo "WARNING: Vantage i18n 未被设为 =m"
 
       - name: Download package sources
         run: make download -j8 || make download -j1 V=s
@@ -243,11 +255,12 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          # luci.mk 把语言包定义成 HIDDEN:=1，这类隐藏包无法通过 .config 选中
-          # （make defconfig 会丢掉 CONFIG_PACKAGE_...=m），必须显式构建；而且
-          # 只有 install 目标才会把 .apk 归档到 bin/packages。
-          make -j"$(nproc)" package/luci-theme-vantage/install \
-                             package/luci-app-vantage/install V=s 2>&1 | tail -40 || true
+          # 单包编译目标是 package/<目录>/compile；install 不是 OpenWrt 的单包
+          # 目标（会报 "No rule to make target 'package/.../install'"）。Configure
+          # 已把两个隐藏语言包补成 =m，主构建通常已经产出 .apk；这里再显式 compile
+          # 一次作为兜底，确保 .apk 归档到 bin/packages。
+          make -j"$(nproc)" package/luci-theme-vantage/compile \
+                             package/luci-app-vantage/compile V=s 2>&1 | tail -40 || true
 
           mkdir -p output
           found=0
@@ -262,9 +275,13 @@ jobs:
           # 编出来了，直接用它从 1.3.1 的 .po 生成（内容与 .apk 完全一致）。
           if [ "$found" -eq 0 ]; then
             echo "no .apk produced by the package targets, falling back to po2lmo"
-            PO2LMO="staging_dir/host/bin/po2lmo"
-            [ -x "$PO2LMO" ] || PO2LMO="$(command -v po2lmo 2>/dev/null || true)"
-            if [ -z "$PO2LMO" ] || [ ! -x "$PO2LMO" ]; then
+            PO2LMO=""
+            for cand in staging_dir/host/bin/po2lmo \
+                        staging_dir/hostpkg/bin/po2lmo \
+                        "$(command -v po2lmo 2>/dev/null || true)"; do
+              if [ -n "$cand" ] && [ -x "$cand" ]; then PO2LMO="$cand"; break; fi
+            done
+            if [ -z "$PO2LMO" ]; then
               echo "ERROR: po2lmo 不可用，语言包无法生成" >&2
               exit 1
             fi
