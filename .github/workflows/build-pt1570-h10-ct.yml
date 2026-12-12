@@ -3,11 +3,11 @@
 # 云编译：Youhua PT1570-H10-CT 2.5G（RTL9617C / Wi-Fi 6）
 #
 # 手动触发：Actions -> "Build PT1570-H10-CT Firmware" -> Run workflow
-# 自动触发：向 main 推送以下路径的改动时
+# 自动触发：向 master（默认分支）推送以下路径的改动时
 #   target/linux/rtl9617c/**、package/kernel/mac80211/patches/rtl/**、
 #   configs/**、feeds.conf.default、本工作流文件
 #
-# 产物（Actions 运行页的 Artifacts，以及 main 分支上自动创建的 Release）：
+# 产物（Actions 运行页的 Artifacts，以及 master 分支上自动创建的 Release）：
 #   immortalwrt-rtl9617c-pt1570-h10-ct-sysupgrade-<时间戳>.itb
 #   immortalwrt-rtl9617c-pt1570-h10-ct-recovery-<时间戳>.itb
 #   SHA256SUMS、profiles.json、*.manifest
@@ -39,7 +39,7 @@ on:
           - '不使用缓存'
   push:
     branches:
-      - main
+      - master
     paths:
       - 'target/linux/rtl9617c/**'
       - 'package/kernel/mac80211/patches/rtl/**'
@@ -362,7 +362,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.upload_release)
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.upload_release)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}

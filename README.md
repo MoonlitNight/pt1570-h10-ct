@@ -12,7 +12,7 @@
 - ✅ **PT1570 专属无线修复** — 5G XTAL SI 0x08 复位值保持、2.4G eFuse 晶振 trim 保持、AP 固件 TX Power 重下发（解决 2.4G 被压 15 dBm）
 - ✅ **原生 PON 控制面** — 10G EPON（非对称）/ XG-PON 认证、OAM/OMCI、光模块 DDMI（`rtl9617c-pon-control` + LuCI）
 - ✅ **双核 PE 硬件卸载** — 有线转发卸载、QoS v2（`rtl9617c-pe-offload` + LuCI 看板）
-- ✅ **GitHub Actions 云编译** — 推送到 `main` 或手动 Run workflow 即可产出 sysupgrade / recovery 固件，并自动发布 Release
+- ✅ **GitHub Actions 云编译** — 推送到 `master` 或手动 Run workflow 即可产出 sysupgrade / recovery 固件，并自动发布 Release
 
 ### 设备支持
 
@@ -102,12 +102,12 @@ cp /tmp/vantage.zh-cn.lmo /tmp/vantage-theme.zh-cn.lmo /usr/lib/lua/luci/i18n/
 ## 🛠️ 云编译（推荐）
 
 ### GitHub Actions 自动构建
-1. 向 `main` 推送以下路径的改动会自动触发：
+1. 向 `master` 推送以下路径的改动会自动触发：
    `target/linux/rtl9617c/**`、`package/kernel/mac80211/patches/rtl/**`、`configs/**`、`feeds.conf.default`、工作流文件本身
 2. 或手动触发：**Actions → Build PT1570-H10-CT Firmware → Run workflow**
    - `upload_release`：是否发布到 Releases
    - `cache_mode`：使用缓存 / 重新编译 / 不使用缓存
-3. 产物：运行页 **Artifacts**；`main` 分支构建成功会自动创建 `v<时间戳>` Release
+3. 产物：运行页 **Artifacts**；`master` 分支构建成功会自动创建 `v<时间戳>` Release
 4. 耗时：首次冷编译约 2.5~4 小时；命中缓存后约 40~90 分钟
 5. 失败时构建日志会推送到 `ci-logs` 分支的 `build.log`，便于公开排错
 
